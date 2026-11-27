@@ -1,4 +1,5 @@
-﻿using System;
+﻿using InfraVerseXR.Analytics;
+using System;
 using InfraVerseXR.Core;
 using InfraVerseXR.Infrastructure;
 using InfraVerseXR.Missions;
@@ -36,9 +37,17 @@ InfrastructureMission mission =
         simulator,
         recovery);
 
-simulator.OnFailure += Console.WriteLine;
-recovery.OnRecovery += Console.WriteLine;
-mission.OnMissionMessage += Console.WriteLine;
+EventLogger logger = new EventLogger();
+
+void HandleMessage(string message)
+{
+    Console.WriteLine(message);
+    logger.Log(message);
+}
+
+simulator.OnFailure += HandleMessage;
+recovery.OnRecovery += HandleMessage;
+mission.OnMissionMessage += HandleMessage;
 
 void DisplayServers()
 {
@@ -54,7 +63,12 @@ Console.WriteLine("Press ENTER to start the mission.");
 
 Console.ReadLine();
 
+logger.Start();
+
+logger.Log("[INFO] Mission started.");
+
 mission.StartMission();
+logger.Stop();
 
 DisplayServers();
 
@@ -97,3 +111,12 @@ Console.WriteLine(
 
 Console.WriteLine(
     $"Mission completed: {mission.Metrics.IsCompleted}");
+
+Console.WriteLine("\n=== EVENT HISTORY ===");
+
+foreach (MissionEvent missionEvent in logger.GetEvents())
+{
+    Console.WriteLine(
+        $"[{missionEvent.Timestamp:F2}s] {missionEvent.Message}"
+    );
+}

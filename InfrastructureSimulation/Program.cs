@@ -26,7 +26,15 @@ graph.AddDependency("API", "DB");
 FailureSimulator simulator =
     new FailureSimulator(infrastructure, graph);
 
+RecoveryManager recovery =
+    new RecoveryManager(infrastructure, graph);
+
 simulator.OnFailure += message =>
+{
+    Console.WriteLine(message);
+};
+
+recovery.OnRecovery += message =>
 {
     Console.WriteLine(message);
 };
@@ -46,5 +54,11 @@ DisplayServers();
 Console.WriteLine("\n=== Incident Detected ===");
 
 simulator.TriggerFailure("DB");
+
+DisplayServers();
+
+Console.WriteLine("\n=== Recovery Operation ===");
+
+recovery.RestoreServer("DB");
 
 DisplayServers();

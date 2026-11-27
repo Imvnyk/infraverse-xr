@@ -1,3 +1,4 @@
+using InfraVerseXR.Analytics;
 using System;
 using InfraVerseXR.Core;
 using InfraVerseXR.Infrastructure;
@@ -12,7 +13,8 @@ namespace InfraVerseXR.Missions
 
         public MissionState State { get; private set; }
 
-        public int WrongAttempts { get; private set; }
+        public MissionMetrics Metrics { get; private set; }
+        public int WrongAttempts => Metrics.WrongAttempts; 
 
         public event Action<string> OnMissionMessage =
             delegate { };
@@ -27,88 +29,107 @@ namespace InfraVerseXR.Missions
             this.recovery = recovery;
 
             State = MissionState.Ready;
-            WrongAttempts = 0;
+            Metrics = new MissionMetrics();
         }
 
-        public void StartMission()
+public void StartMission()
+{
+    if (State != MissionState.Ready)
+    {
+        return;
+    }
+
+    Metrics.Start();
+
+    simulator.TriggerFailure("DB");
+
+    int affectedServices = 0;
+
+    foreach (ServerNode server in
+        infrastructure.GetAllServers())
+    {
+        if (server.State != ServerState.Running)
         {
-            if (State != MissionState.Ready)
-            {
-                return;
-            }
-
-            simulator.TriggerFailure("DB");
-
-            State = MissionState.IncidentDetected;
-
-            OnMissionMessage.Invoke(
-                "[MISSION] Investigate the infrastructure failure.");
+            affectedServices++;
         }
+    }
 
-        public bool DiagnoseServer(string serverId)
-        {
-            if (State != MissionState.IncidentDetected &&
-                State != MissionState.Diagnosing)
-            {
-                return false;
-            }
+    Metrics.RecordAffectedServices(affectedServices);
 
-            State = MissionState.Diagnosing;
+    State = MissionState.IncidentDetected;
 
-            if (serverId != "DB")
-            {
-                WrongAttempts++;
+    OnMissionMessage.Invoke(
+        "[MISSION] Investigate the infrastructure failure.");
+}
 
-                OnMissionMessage.Invoke(
-                    "[WARNING] Incorrect diagnosis.");
+public bool DiagnoseServer(string serverId)
+{
+    if (State != MissionState.IncidentDetected &&
+        State != MissionState.Diagnosing)
+    {
+        return false;
+    }
 
-                return false;
-            }
+    State = MissionState.Diagnosing;
 
-            State = MissionState.Recovering;
+    if (serverId != "DB")
+    {
+        Metrics.RecordWrongAttempt();
 
-            OnMissionMessage.Invoke(
-                "[SUCCESS] Root cause identified.");
+        OnMissionMessage.Invoke(
+            "[WARNING] Incorrect diagnosis.");
 
-            return true;
-        }
+        return false;
+    }
+
+    Metrics.RecordDiagnosis();
+
+    State = MissionState.Recovering;
+
+    OnMissionMessage.Invoke(
+        "[SUCCESS] Root cause identified.");
+
+    return true;
+}
 
         public bool RecoverInfrastructure()
+{
+    if (State != MissionState.Recovering)
+    {
+        return false;
+    }
+
+    bool restored = recovery.RestoreServer("DB");
+
+    HealthCheck healthCheck = new HealthCheck();
+
+    foreach (ServerNode server in
+        infrastructure.GetAllServers())
+    {
+        if (!healthCheck.IsHealthy(server))
         {
-            if (State != MissionState.Recovering)
-            {
-                return false;
-            }
-
-            bool restored = recovery.RestoreServer("DB");
-
-            HealthCheck healthCheck = new HealthCheck();
-
-            foreach (ServerNode server in
-                infrastructure.GetAllServers())
-            {
-                if (!healthCheck.IsHealthy(server))
-                {
-                    restored = false;
-                }
-            }
-
-            if (restored)
-            {
-                State = MissionState.Completed;
-
-                OnMissionMessage.Invoke(
-                    "[MISSION COMPLETE] Infrastructure restored.");
-
-                return true;
-            }
-
-            State = MissionState.Failed;
-
-            OnMissionMessage.Invoke(
-                "[MISSION FAILED] Recovery unsuccessful.");
-
-            return false;
+            restored = false;
         }
+    }
+
+    Metrics.Finish(restored);
+
+    if (restored)
+    {
+        State = MissionState.Completed;
+
+        OnMissionMessage.Invoke(
+            "[MISSION COMPLETE] Infrastructure restored.");
+
+        return true;
+    }
+
+    State = MissionState.Failed;
+
+    OnMissionMessage.Invoke(
+        "[MISSION FAILED] Recovery unsuccessful.");
+
+    return false;
+}
     }
 }

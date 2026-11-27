@@ -80,3 +80,20 @@ DisplayServers();
 
 Console.WriteLine($"\nMission status: {mission.State}");
 Console.WriteLine($"Wrong attempts: {mission.WrongAttempts}");
+
+Console.WriteLine("\n=== PERFORMANCE REPORT ===");
+
+Console.WriteLine(
+    $"Diagnosis time: {mission.Metrics.DiagnosisTime:F2} seconds");
+
+Console.WriteLine(
+    $"Resolution time: {mission.Metrics.ResolutionTime:F2} seconds");
+
+Console.WriteLine(
+    $"Wrong attempts: {mission.Metrics.WrongAttempts}");
+
+Console.WriteLine(
+    $"Affected services: {mission.Metrics.AffectedServices}");
+
+Console.WriteLine(
+    $"Mission completed: {mission.Metrics.IsCompleted}");

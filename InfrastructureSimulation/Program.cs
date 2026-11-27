@@ -1,6 +1,7 @@
 ﻿using System;
 using InfraVerseXR.Core;
 using InfraVerseXR.Infrastructure;
+using InfraVerseXR.Missions;
 
 InfrastructureManager infrastructure =
     new InfrastructureManager();
@@ -29,36 +30,53 @@ FailureSimulator simulator =
 RecoveryManager recovery =
     new RecoveryManager(infrastructure, graph);
 
-simulator.OnFailure += message =>
-{
-    Console.WriteLine(message);
-};
+InfrastructureMission mission =
+    new InfrastructureMission(
+        infrastructure,
+        simulator,
+        recovery);
 
-recovery.OnRecovery += message =>
-{
-    Console.WriteLine(message);
-};
+simulator.OnFailure += Console.WriteLine;
+recovery.OnRecovery += Console.WriteLine;
+mission.OnMissionMessage += Console.WriteLine;
 
 void DisplayServers()
 {
-    foreach (ServerNode server in infrastructure.GetAllServers())
+    foreach (ServerNode server in
+        infrastructure.GetAllServers())
     {
         Console.WriteLine($"{server.Name}: {server.State}");
     }
 }
 
 Console.WriteLine("=== InfraVerse XR ===");
+Console.WriteLine("Press ENTER to start the mission.");
+
+Console.ReadLine();
+
+mission.StartMission();
 
 DisplayServers();
 
-Console.WriteLine("\n=== Incident Detected ===");
+while (mission.State == MissionState.IncidentDetected ||
+       mission.State == MissionState.Diagnosing)
+{
+    Console.WriteLine("\nWhich server caused the failure?");
+    Console.WriteLine("WEB / API / DB / BACKUP");
 
-simulator.TriggerFailure("DB");
+    string choice = (Console.ReadLine() ?? "")
+        .Trim().ToUpperInvariant();
+
+    mission.DiagnoseServer(choice);
+}
+
+Console.WriteLine("\nPress ENTER to restore the database.");
+
+Console.ReadLine();
+
+mission.RecoverInfrastructure();
 
 DisplayServers();
 
-Console.WriteLine("\n=== Recovery Operation ===");
-
-recovery.RestoreServer("DB");
-
-DisplayServers();
+Console.WriteLine($"\nMission status: {mission.State}");
+Console.WriteLine($"Wrong attempts: {mission.WrongAttempts}");

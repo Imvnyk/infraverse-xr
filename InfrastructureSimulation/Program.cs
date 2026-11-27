@@ -23,6 +23,14 @@ DependencyGraph graph =
 graph.AddDependency("WEB", "API");
 graph.AddDependency("API", "DB");
 
+FailureSimulator simulator =
+    new FailureSimulator(infrastructure, graph);
+
+simulator.OnFailure += message =>
+{
+    Console.WriteLine(message);
+};
+
 void DisplayServers()
 {
     foreach (ServerNode server in infrastructure.GetAllServers())
@@ -35,20 +43,8 @@ Console.WriteLine("=== InfraVerse XR ===");
 
 DisplayServers();
 
-Console.WriteLine("\n=== Database Failure ===");
+Console.WriteLine("\n=== Incident Detected ===");
 
-infrastructure.GetServer("DB")
-    .SetState(ServerState.Offline);
-
-graph.UpdateStates();
-
-DisplayServers();
-
-Console.WriteLine("\n=== Database Recovery ===");
-
-infrastructure.GetServer("DB")
-    .SetState(ServerState.Running);
-
-graph.UpdateStates();
+simulator.TriggerFailure("DB");
 
 DisplayServers();

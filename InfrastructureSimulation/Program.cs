@@ -1,27 +1,37 @@
 ﻿using System;
 using InfraVerseXR.Core;
 
-ServerNode web = new ServerNode("WEB", "Web Server");
-ServerNode api = new ServerNode("API", "API Server");
-ServerNode db = new ServerNode("DB", "Database Server");
-ServerNode backup = new ServerNode("BACKUP", "Backup Server");
+InfrastructureManager infrastructure =
+    new InfrastructureManager();
+
+infrastructure.AddServer(
+    new ServerNode("WEB", "Web Server")
+);
+
+infrastructure.AddServer(
+    new ServerNode("API", "API Server")
+);
+
+infrastructure.AddServer(
+    new ServerNode("DB", "Database Server")
+);
+
+infrastructure.AddServer(
+    new ServerNode("BACKUP", "Backup Server")
+);
 
 Console.WriteLine("=== InfraVerse XR ===");
-Console.WriteLine();
 
-Console.WriteLine($"{web.Name}: {web.State}");
-Console.WriteLine($"{api.Name}: {api.State}");
-Console.WriteLine($"{db.Name}: {db.State}");
-Console.WriteLine($"{backup.Name}: {backup.State}");
+foreach (ServerNode server in infrastructure.GetAllServers())
+{
+    Console.WriteLine($"{server.Name}: {server.State}");
+}
 
-Console.WriteLine("\n=== Simulating Database Failure ===");
+Console.WriteLine("\n=== Database Failure ===");
 
-db.SetState(ServerState.Offline);
+infrastructure.GetServer("DB").SetState(ServerState.Offline);
 
-Console.WriteLine($"{db.Name}: {db.State}");
-
-Console.WriteLine("\n=== Restoring Database ===");
-
-db.SetState(ServerState.Running);
-
-Console.WriteLine($"{db.Name}: {db.State}");
+foreach (ServerNode server in infrastructure.GetAllServers())
+{
+    Console.WriteLine($"{server.Name}: {server.State}");
+}

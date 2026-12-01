@@ -5,11 +5,15 @@ namespace InfraVerseXR.Infrastructure
 {
     public class RecoveryManager
     {
-        private InfrastructureManager infrastructure;
-        private DependencyGraph graph;
-        private HealthCheck healthCheck;
+        private readonly InfrastructureManager infrastructure;
 
-        public event Action<string> OnRecovery = delegate { };
+        private readonly DependencyGraph graph;
+
+        private readonly HealthCheck healthCheck =
+            new HealthCheck();
+
+        public event Action<string> OnRecovery =
+            delegate { };
 
         public RecoveryManager(
             InfrastructureManager infrastructure,
@@ -17,44 +21,150 @@ namespace InfraVerseXR.Infrastructure
         {
             this.infrastructure = infrastructure;
             this.graph = graph;
-            healthCheck = new HealthCheck();
         }
 
+        // Normal infrastructure restoration
         public bool RestoreServer(string serverId)
         {
             ServerNode server =
                 infrastructure.GetServer(serverId);
 
-            if (!server.IsConnected ||
-                server.Security == SecurityState.Compromised)
+            if (!server.IsConnected)
             {
-                OnRecovery?.Invoke(
-                    $"[WARNING] Cannot restore {server.Name}.");
+                OnRecovery(
+                    "[ERROR] Server is disconnected."
+                );
+
+                return false;
+            }
+
+            if (!healthCheck.IsSecure(server))
+            {
+                OnRecovery(
+                    "[ERROR] Secure restoration required."
+                );
 
                 return false;
             }
 
             server.SetState(ServerState.Recovering);
 
-            OnRecovery?.Invoke(
-                $"[INFO] Recovering {server.Name}...");
+            OnRecovery(
+                $"[INFO] Recovering {server.Name}..."
+            );
 
             server.SetState(ServerState.Running);
 
             graph.UpdateStates();
 
-            if (healthCheck.IsHealthy(server))
-            {
-                OnRecovery?.Invoke(
-                    $"[SUCCESS] {server.Name} restored.");
+            bool success = healthCheck.IsHealthy(server);
 
-                return true;
+            if (success)
+            {
+                OnRecovery(
+                    $"[SUCCESS] {server.Name} restored."
+                );
             }
 
-            OnRecovery?.Invoke(
-                $"[ERROR] Recovery validation failed for {server.Name}.");
+            return success;
+        }
 
-            return false;
+        // Server isolation
+        public void IsolateServer(string serverId)
+        {
+            ServerNode server =
+                infrastructure.GetServer(serverId);
+
+            server.Isolate();
+
+            graph.UpdateStates();
+
+            OnRecovery(
+                $"[INFO] {server.Name} isolated."
+            );
+        }
+
+        // Secure restoration while isolated
+        public bool RestoreIsolatedServer(
+            string serverId,
+            bool backupVerified,
+            bool threatRemoved)
+        {
+            ServerNode server =
+                infrastructure.GetServer(serverId);
+
+            if (!server.IsIsolated)
+            {
+                OnRecovery(
+                    "[ERROR] Isolate the server first."
+                );
+
+                return false;
+            }
+
+            if (!backupVerified)
+            {
+                OnRecovery(
+                    "[ERROR] Backup verification required."
+                );
+
+                return false;
+            }
+
+            if (!threatRemoved)
+            {
+                OnRecovery(
+                    "[ERROR] Security remediation required."
+                );
+
+                return false;
+            }
+
+            server.SetState(ServerState.Recovering);
+
+            OnRecovery(
+                $"[INFO] Secure restoration of {server.Name}..."
+            );
+
+            server.SetSecurityState(
+                SecurityState.Restored
+            );
+
+            server.SetState(ServerState.Running);
+
+            graph.UpdateStates();
+
+            OnRecovery(
+                $"[SUCCESS] {server.Name} restored while isolated."
+            );
+
+            return true;
+        }
+
+        // Secure reconnection
+        public bool ReconnectServer(string serverId)
+        {
+            ServerNode server =
+                infrastructure.GetServer(serverId);
+
+            if (!healthCheck.IsReadyForReconnection(server))
+            {
+                OnRecovery(
+                    "[ERROR] Server is not ready for reconnection."
+                );
+
+                return false;
+            }
+
+            server.Connect();
+
+            graph.UpdateStates();
+
+            OnRecovery(
+                $"[INFO] {server.Name} reconnected."
+            );
+
+            return healthCheck.IsHealthy(server);
         }
     }
 }

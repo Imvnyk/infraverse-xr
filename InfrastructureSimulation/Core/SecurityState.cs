@@ -4,6 +4,7 @@ namespace InfraVerseXR.Core
     {
         Healthy,
         Compromised,
-        Restored
+        Restored,
+        Encrypted
     }
 }

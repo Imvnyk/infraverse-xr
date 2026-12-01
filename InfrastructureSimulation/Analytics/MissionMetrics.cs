@@ -4,11 +4,25 @@ namespace InfraVerseXR.Analytics
 {
     public class MissionMetrics
     {
-        private Stopwatch timer = new Stopwatch();
+        private readonly Stopwatch timer =
+            new Stopwatch();
+
+        public double ElapsedSeconds =>
+            timer.Elapsed.TotalSeconds;
+
+        public long ElapsedTicks =>
+            timer.ElapsedTicks;
+
+        public static long TicksPerSecond =>
+            Stopwatch.Frequency;
 
         public double DiagnosisTime { get; private set; }
 
         public double ResolutionTime { get; private set; }
+
+        public long DiagnosisTicks { get; private set; }
+
+        public long ResolutionTicks { get; private set; }
 
         public int WrongAttempts { get; private set; }
 
@@ -20,8 +34,13 @@ namespace InfraVerseXR.Analytics
         {
             DiagnosisTime = 0;
             ResolutionTime = 0;
+
+            DiagnosisTicks = 0;
+            ResolutionTicks = 0;
+
             WrongAttempts = 0;
             AffectedServices = 0;
+
             IsCompleted = false;
 
             timer.Restart();
@@ -34,7 +53,10 @@ namespace InfraVerseXR.Analytics
 
         public void RecordDiagnosis()
         {
-            DiagnosisTime = timer.Elapsed.TotalSeconds;
+            DiagnosisTicks = ElapsedTicks;
+
+            DiagnosisTime =
+                (double)DiagnosisTicks / TicksPerSecond;
         }
 
         public void RecordAffectedServices(int count)
@@ -46,7 +68,10 @@ namespace InfraVerseXR.Analytics
         {
             timer.Stop();
 
-            ResolutionTime = timer.Elapsed.TotalSeconds;
+            ResolutionTicks = ElapsedTicks;
+
+            ResolutionTime =
+                (double)ResolutionTicks / TicksPerSecond;
 
             IsCompleted = success;
         }

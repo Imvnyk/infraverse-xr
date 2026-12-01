@@ -1,117 +1,141 @@
-﻿using InfraVerseXR.Analytics;
-using System;
+﻿using System;
 using InfraVerseXR.Core;
 using InfraVerseXR.Infrastructure;
 using InfraVerseXR.Missions;
+using InfraVerseXR.Analytics;
 
-InfrastructureManager infrastructure =
-    new InfrastructureManager();
+// Initialize infrastructure
+InfrastructureManager infrastructure = new InfrastructureManager();
 
-infrastructure.AddServer(
-    new ServerNode("WEB", "Web Server"));
+// Create servers
+infrastructure.AddServer(new ServerNode("WEB", "Web Server"));
+infrastructure.AddServer(new ServerNode("API", "API Server"));
+infrastructure.AddServer(new ServerNode("DB", "Database Server"));
+infrastructure.AddServer(new ServerNode("BACKUP", "Backup Server"));
 
-infrastructure.AddServer(
-    new ServerNode("API", "API Server"));
-
-infrastructure.AddServer(
-    new ServerNode("DB", "Database Server"));
-
-infrastructure.AddServer(
-    new ServerNode("BACKUP", "Backup Server"));
-
-DependencyGraph graph =
-    new DependencyGraph(infrastructure);
+// Configure dependencies
+DependencyGraph graph = new DependencyGraph(infrastructure);
 
 graph.AddDependency("WEB", "API");
 graph.AddDependency("API", "DB");
 
-FailureSimulator simulator =
+// Initialize failure simulator
+FailureSimulator failureSimulator =
     new FailureSimulator(infrastructure, graph);
 
-RecoveryManager recovery =
+// Initialize recovery manager
+RecoveryManager recoveryManager =
     new RecoveryManager(infrastructure, graph);
 
+// Initialize mission
 InfrastructureMission mission =
     new InfrastructureMission(
         infrastructure,
-        simulator,
-        recovery);
+        failureSimulator,
+        recoveryManager
+    );
 
-EventLogger logger = new EventLogger();
+// Initialize event logger
+EventLogger logger = new EventLogger(mission.Metrics);
 
+// Display and record messages
 void HandleMessage(string message)
 {
     Console.WriteLine(message);
     logger.Log(message);
 }
 
-simulator.OnFailure += HandleMessage;
-recovery.OnRecovery += HandleMessage;
+// Subscribe to events
+failureSimulator.OnFailure += HandleMessage;
+recoveryManager.OnRecovery += HandleMessage;
 mission.OnMissionMessage += HandleMessage;
 
+// Display infrastructure status
 void DisplayServers()
 {
-    foreach (ServerNode server in
-        infrastructure.GetAllServers())
+    Console.WriteLine("\n=== INFRASTRUCTURE STATUS ===");
+
+    foreach (ServerNode server in infrastructure.GetAllServers())
     {
-        Console.WriteLine($"{server.Name}: {server.State}");
+        Console.WriteLine(
+            $"{server.Id} | {server.Name} | " +
+            $"{server.State} | {server.Security}"
+        );
     }
 }
 
+// Start application
 Console.WriteLine("=== InfraVerse XR ===");
 Console.WriteLine("Press ENTER to start the mission.");
 
 Console.ReadLine();
 
+// Start event history
 logger.Start();
-
 logger.Log("[INFO] Mission started.");
 
+// Start mission and shared timer
 mission.StartMission();
-logger.Stop();
 
 DisplayServers();
 
-while (mission.State == MissionState.IncidentDetected ||
-       mission.State == MissionState.Diagnosing)
+// Diagnosis phase
+while (
+    mission.State == MissionState.IncidentDetected ||
+    mission.State == MissionState.Diagnosing
+)
 {
-    Console.WriteLine("\nWhich server caused the failure?");
+    Console.WriteLine("\nIdentify the failed server:");
     Console.WriteLine("WEB / API / DB / BACKUP");
 
+    Console.Write("Your choice: ");
+
     string choice = (Console.ReadLine() ?? "")
-        .Trim().ToUpperInvariant();
+        .Trim()
+        .ToUpperInvariant();
 
     mission.DiagnoseServer(choice);
 }
 
-Console.WriteLine("\nPress ENTER to restore the database.");
+// Recovery phase
+if (mission.State == MissionState.Recovering)
+{
+    Console.WriteLine(
+        "\nPress ENTER to restore the infrastructure."
+    );
 
-Console.ReadLine();
+    Console.ReadLine();
 
-mission.RecoverInfrastructure();
+    mission.RecoverInfrastructure();
+}
 
+// Final infrastructure status
 DisplayServers();
 
-Console.WriteLine($"\nMission status: {mission.State}");
-Console.WriteLine($"Wrong attempts: {mission.WrongAttempts}");
-
+// Performance report
 Console.WriteLine("\n=== PERFORMANCE REPORT ===");
 
 Console.WriteLine(
-    $"Diagnosis time: {mission.Metrics.DiagnosisTime:F2} seconds");
+    $"Diagnosis time: {mission.Metrics.DiagnosisTime:F2}s"
+);
 
 Console.WriteLine(
-    $"Resolution time: {mission.Metrics.ResolutionTime:F2} seconds");
+    $"Resolution time: {mission.Metrics.ResolutionTime:F2}s"
+);
 
 Console.WriteLine(
-    $"Wrong attempts: {mission.Metrics.WrongAttempts}");
+    $"Wrong attempts: {mission.Metrics.WrongAttempts}"
+);
 
 Console.WriteLine(
-    $"Affected services: {mission.Metrics.AffectedServices}");
+    $"Affected services: {mission.Metrics.AffectedServices}"
+);
 
 Console.WriteLine(
-    $"Mission completed: {mission.Metrics.IsCompleted}");
+    $"Mission completed: {mission.Metrics.IsCompleted}"
+);
 
+// Event history
 Console.WriteLine("\n=== EVENT HISTORY ===");
 
 foreach (MissionEvent missionEvent in logger.GetEvents())
@@ -120,3 +144,4 @@ foreach (MissionEvent missionEvent in logger.GetEvents())
         $"[{missionEvent.Timestamp:F2}s] {missionEvent.Message}"
     );
 }
+

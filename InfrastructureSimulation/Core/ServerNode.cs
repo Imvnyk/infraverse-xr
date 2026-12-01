@@ -1,0 +1,43 @@
+namespace InfraVerseXR.Core
+{
+    public class ServerNode
+    {
+        public string Id { get; private set; }
+        public string Name { get; private set; }
+
+        public ServerState State { get; private set; }
+
+        public SecurityState Security { get; private set; }
+
+        public bool IsConnected { get; private set; }
+
+        public ServerNode(string id, string name)
+        {
+            Id = id;
+            Name = name;
+            State = ServerState.Running;
+            Security = SecurityState.Healthy;
+            IsConnected = true;
+        }
+
+        public void SetState(ServerState newState)
+        {
+            State = newState;
+        }
+
+        public void SetSecurityState(SecurityState newState)
+        {
+            Security = newState;
+        }
+
+        public void Disconnect()
+        {
+            IsConnected = false;
+        }
+
+        public void Connect()
+        {
+            IsConnected = true;
+        }
+    }
+}

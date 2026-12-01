@@ -1,39 +1,35 @@
 using System.Collections.Generic;
-using System.Diagnostics;
 
 namespace InfraVerseXR.Analytics
 {
     public class EventLogger
     {
-        private Stopwatch timer = new Stopwatch();
+        private readonly MissionMetrics metrics;
 
-        private List<MissionEvent> events =
+        private readonly List<MissionEvent> events =
             new List<MissionEvent>();
+
+        public EventLogger(MissionMetrics metrics)
+        {
+            this.metrics = metrics;
+        }
 
         public void Start()
         {
             events.Clear();
-            timer.Restart();
         }
 
         public void Log(string message)
         {
-            MissionEvent missionEvent = new MissionEvent(
-                timer.Elapsed.TotalSeconds,
+            events.Add(new MissionEvent(
+                metrics.ElapsedSeconds,
                 message
-            );
-
-            events.Add(missionEvent);
+            ));
         }
 
         public IReadOnlyList<MissionEvent> GetEvents()
         {
             return events.AsReadOnly();
-        }
-
-        public void Stop()
-        {
-            timer.Stop();
         }
     }
 }

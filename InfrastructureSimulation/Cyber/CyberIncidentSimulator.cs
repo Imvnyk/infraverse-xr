@@ -57,6 +57,12 @@ namespace InfraVerseXR.Cyber
             Propagate();
         }
 
+        // Après une restauration : le serveur est propre, il ne propage plus rien.
+        public void MarkCleaned(string serverId)
+        {
+            compromisedAtTick.Remove(serverId);
+        }
+
         public int? GetCompromisedAtTick(string serverId) =>
             compromisedAtTick.TryGetValue(serverId, out int tick)
                 ? tick

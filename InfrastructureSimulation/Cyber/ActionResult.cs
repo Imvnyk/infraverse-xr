@@ -8,25 +8,28 @@ namespace InfraVerseXR.Cyber
 
         // true = action dangereuse : elle compte comme une erreur du technicien.
         // (Une action simplement refusée, ex. "déjà isolé", n'est pas une erreur.)
-        public bool IsTechnicianError { get; }
+        public bool IsTechnicianError => ErrorCode != null;
+
+        // Code de l'erreur (voir CyberErrors), null si ce n'est pas une erreur.
+        public string? ErrorCode { get; }
 
         // Texte à afficher par M4.
         public string Message { get; }
 
-        private ActionResult(bool accepted, bool isTechnicianError, string message)
+        private ActionResult(bool accepted, string? errorCode, string message)
         {
             Accepted = accepted;
-            IsTechnicianError = isTechnicianError;
+            ErrorCode = errorCode;
             Message = message;
         }
 
         public static ActionResult Ok(string message) =>
-            new ActionResult(true, false, message);
+            new ActionResult(true, null, message);
 
         public static ActionResult Refused(string message) =>
-            new ActionResult(false, false, message);
+            new ActionResult(false, null, message);
 
-        public static ActionResult Error(string message) =>
-            new ActionResult(false, true, message);
+        public static ActionResult Error(string errorCode, string message) =>
+            new ActionResult(false, errorCode, message);
     }
 }

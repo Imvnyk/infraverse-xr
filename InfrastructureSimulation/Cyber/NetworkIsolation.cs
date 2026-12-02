@@ -14,8 +14,6 @@ namespace InfraVerseXR.Cyber
         private readonly RecoveryManager recovery;
         private readonly CyberIncidentSimulator simulator;   // pour le numéro du tick
 
-        public int ErrorCount { get; private set; }
-
         public event Action<CyberEvent> EventRaised = delegate { };
 
         public NetworkIsolation(
@@ -66,8 +64,8 @@ namespace InfraVerseXR.Cyber
             if (server.Security != SecurityState.Healthy
                 && server.Security != SecurityState.Restored)
             {
-                ErrorCount++;
                 return Respond(ActionResult.Error(
+                    CyberErrors.ReconnectInfected,
                     $"Reconnexion refusée : {server.Id} est encore infecté ({server.Security}). Erreur comptée."));
             }
 

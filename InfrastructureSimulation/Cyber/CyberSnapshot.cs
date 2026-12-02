@@ -8,11 +8,13 @@ namespace InfraVerseXR.Cyber
     {
         public int Tick { get; }
         public IReadOnlyList<ServerSnapshot> Servers { get; }
+        public BackupState Backup { get; }        // orange / bleu / rouge
 
-        public CyberSnapshot(int tick, IReadOnlyList<ServerSnapshot> servers)
+        public CyberSnapshot(int tick, IReadOnlyList<ServerSnapshot> servers, BackupState backup)
         {
             Tick = tick;
             Servers = servers;
+            Backup = backup;
         }
     }
 

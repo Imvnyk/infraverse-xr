@@ -26,7 +26,7 @@ Sans action : `BACKUP` est compromis au tick 15 et chiffré au tick 19 → **Éc
 |---|---|---|
 | Sécurité | `Healthy` · `Compromised` · `Encrypted` · `Restored` | vert · orange · rouge · vert |
 | Réseau | `IsConnected = true` · `IsIsolated = true` | câble normal · câble coupé |
-| Sauvegarde | `Exposed` · `Protected` · `Encrypted` | orange · bleu · rouge |
+| Sauvegarde | `Exposed` · `Protected` · `Infected` (compromise ou chiffrée) | orange · bleu · rouge |
 
 ## Actions du technicien
 
@@ -45,7 +45,26 @@ Sans action : `BACKUP` est compromis au tick 15 et chiffré au tick 19 → **Éc
 |---|---|
 | Succès | tout est sain et reconnecté, sauvegarde saine, 0 erreur |
 | Succès partiel | même état final, au moins 1 erreur |
-| Échec | sauvegarde chiffrée, ou limite de temps dépassée avec un serveur encore infecté |
+| Échec | sauvegarde chiffrée, ou limite de temps dépassée avec un serveur encore infecté, ou « Vérifier » appuyé alors que l'intervention est incomplète |
+
+### Fin de la mission
+
+- **Automatique** (après un `Tick()`) : `BACKUP` chiffré → Échec ; tick 70 atteint → le moteur vérifie tout.
+- **Manuelle** : bouton « Vérifier » (`Verify()`) → le moteur vérifie tout et termine la mission.
+- Après la fin, toute action est refusée.
+
+## Erreurs du technicien
+
+Chaque erreur est comptée et fait passer un Succès en Succès partiel. Une action simplement **refusée** (serveur inconnu, déjà isolé, déjà signalé…) n'est **pas** une erreur.
+
+| Code (`ActionResult.ErrorCode`) | Quand |
+|---|---|
+| `FALSE_POSITIVE` | signaler un serveur sain |
+| `RESTORE_NOT_ISOLATED` | restaurer un serveur encore connecté |
+| `RESTORE_NO_BACKUP` | restaurer alors que la sauvegarde est infectée |
+| `RECONNECT_INFECTED` | reconnecter un serveur encore infecté (la reconnexion est refusée) |
+
+**À savoir :** reconnecter dans l'ordre des dépendances (`DB` → `API` → `WEB`). Un serveur dont la dépendance est encore isolée est `Degraded`, et le code de M1 refuse de le reconnecter.
 
 ## Temps
 

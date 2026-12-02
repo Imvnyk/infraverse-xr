@@ -13,14 +13,16 @@ namespace InfraVerseXR.Cyber
         void Start();                                    // tick 0 : WEB compromis
         void Tick();                                     // appelé par Unity toutes les ~5 s
 
-        ActionResult FlagCompromised(string serverId);  // J3
+        ActionResult FlagCompromised(string serverId);  // J3 (prêt)
         ActionResult Isolate(string serverId);          // J2 (prêt)
         ActionResult Reconnect(string serverId);        // J2 (prêt)
-        ActionResult ProtectBackup();                    // J3
-        ActionResult Restore(string serverId);          // J3
-        CyberResult Verify();                            // J3 : résultat final
+        ActionResult ProtectBackup();                    // J3 (prêt)
+        ActionResult Restore(string serverId);          // J3 (prêt)
+        CyberResult Verify();                            // J3 (prêt) : termine la mission
 
         CyberSnapshot GetSnapshot();                     // états des 4 serveurs, pour les couleurs
         bool IsFinished { get; }
+        CyberResult? Result { get; }                     // null tant que la mission continue
+        int ErrorCount { get; }                          // erreurs du technicien (voir CyberErrors)
     }
 }

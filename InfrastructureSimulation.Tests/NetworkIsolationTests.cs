@@ -1,4 +1,5 @@
 using InfraVerseXR.Core;
+using InfraVerseXR.Cyber;
 
 namespace InfrastructureSimulation.Tests;
 
@@ -37,7 +38,7 @@ public class NetworkIsolationTests
 
         Assert.False(result.Accepted);
         Assert.True(result.IsTechnicianError);
-        Assert.Equal(1, s.Isolation.ErrorCount);
+        Assert.Equal(CyberErrors.ReconnectInfected, result.ErrorCode);
         Assert.True(s.Server("WEB").IsIsolated);
         Assert.Equal(SecurityState.Healthy, s.Server("API").Security);
     }
@@ -67,7 +68,6 @@ public class NetworkIsolationTests
 
         Assert.False(result.Accepted);
         Assert.False(result.IsTechnicianError);
-        Assert.Equal(0, s.Isolation.ErrorCount);
     }
 
     // Reconnecter un serveur sain isolé -> accepté.

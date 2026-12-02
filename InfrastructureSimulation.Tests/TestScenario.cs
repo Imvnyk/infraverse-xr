@@ -12,6 +12,7 @@ public class TestScenario
     public RecoveryManager Recovery { get; }
     public CyberIncidentSimulator Simulator { get; }
     public NetworkIsolation Isolation { get; }
+    public BackupRecovery Backup { get; }
 
     public TestScenario(CyberScenarioConfig? config = null)
     {
@@ -27,6 +28,7 @@ public class TestScenario
         Recovery = new RecoveryManager(Infrastructure, Graph);
         Simulator = new CyberIncidentSimulator(Infrastructure, Graph, config ?? new CyberScenarioConfig());
         Isolation = new NetworkIsolation(Infrastructure, Recovery, Simulator);
+        Backup = new BackupRecovery(Infrastructure, Recovery, Simulator);
     }
 
     public ServerNode Server(string id) => Infrastructure.GetServer(id);

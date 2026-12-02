@@ -40,7 +40,8 @@ namespace InfraVerseXR.Cyber
             Compromise(config.PatientZero);
 
             // Alerte 1 (tick 0) : un symptôme, pas la cause.
-            Raise($"ALERTE : connexions sortantes inhabituelles depuis {config.PatientZero}.");
+            Raise(CyberEventType.Alert, config.PatientZero,
+                $"ALERTE : connexions sortantes inhabituelles depuis {config.PatientZero}.");
         }
 
         public void Tick()
@@ -50,7 +51,8 @@ namespace InfraVerseXR.Cyber
             // Alerte 2 : des fichiers commencent à être renommés en .locked.
             if (CurrentTick == config.LockedFilesAlertTick)
             {
-                Raise($"ALERTE : fichiers .locked détectés sur {config.PatientZero}.");
+                Raise(CyberEventType.Alert, config.PatientZero,
+                    $"ALERTE : fichiers .locked détectés sur {config.PatientZero}.");
             }
 
             EncryptDueServers();
@@ -89,7 +91,7 @@ namespace InfraVerseXR.Cyber
                 server.SetState(ServerState.Offline);
                 graph.UpdateStates();   // M1 recalcule les services dépendants
 
-                Raise($"{server.Id} chiffré, service arrêté.");
+                Raise(CyberEventType.Encrypted, server.Id, $"{server.Id} chiffré, service arrêté.");
             }
         }
 
@@ -141,10 +143,10 @@ namespace InfraVerseXR.Cyber
             server.SetSecurityState(SecurityState.Compromised);
             compromisedAtTick[serverId] = CurrentTick;
 
-            Raise($"{server.Id} compromis.");
+            Raise(CyberEventType.Compromised, server.Id, $"{server.Id} compromis.");
         }
 
-        private void Raise(string message) =>
-            EventRaised(new CyberEvent(CurrentTick, message));
+        private void Raise(CyberEventType type, string serverId, string message) =>
+            EventRaised(new CyberEvent(CurrentTick, type, serverId, message));
     }
 }

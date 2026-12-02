@@ -28,56 +28,62 @@ namespace InfraVerseXR.Cyber
 
         // Couper les câbles : l'infection ne passe plus,
         // mais les serveurs qui dépendent de lui tombent (coût du confinement).
-        public ActionResult Isolate(string serverId)
+        public ActionResult Isolate(string serverId) =>
+            Respond(CheckAndIsolate(serverId), CyberEventType.Isolate, serverId);
+
+        private ActionResult CheckAndIsolate(string serverId)
         {
             ServerNode? server = Find(serverId);
             if (server == null)
             {
-                return Respond(ActionResult.Refused($"Serveur inconnu : {serverId}."));
+                return ActionResult.Refused($"Serveur inconnu : {serverId}.");
             }
 
             if (server.IsIsolated)
             {
-                return Respond(ActionResult.Refused($"{server.Id} est déjà isolé."));
+                return ActionResult.Refused($"{server.Id} est déjà isolé.");
             }
 
             recovery.IsolateServer(server.Id);   // code de M1 (+ recalcul des dépendances)
 
-            return Respond(ActionResult.Ok($"{server.Id} isolé : câbles coupés."));
+            return ActionResult.Ok($"{server.Id} isolé : câbles coupés.");
         }
 
         // Rebrancher : seulement si le serveur est sain (Healthy / Restored).
         // Reconnecter un serveur encore infecté = erreur du technicien.
-        public ActionResult Reconnect(string serverId)
+        public ActionResult Reconnect(string serverId) =>
+            Respond(CheckAndReconnect(serverId), CyberEventType.Reconnect, serverId);
+
+        private ActionResult CheckAndReconnect(string serverId)
         {
             ServerNode? server = Find(serverId);
             if (server == null)
             {
-                return Respond(ActionResult.Refused($"Serveur inconnu : {serverId}."));
+                return ActionResult.Refused($"Serveur inconnu : {serverId}.");
             }
 
             if (server.IsConnected)
             {
-                return Respond(ActionResult.Refused($"{server.Id} est déjà connecté."));
+                return ActionResult.Refused($"{server.Id} est déjà connecté.");
             }
 
             if (server.Security != SecurityState.Healthy
                 && server.Security != SecurityState.Restored)
             {
-                return Respond(ActionResult.Error(
+                return ActionResult.Error(
                     CyberErrors.ReconnectInfected,
-                    $"Reconnexion refusée : {server.Id} est encore infecté ({server.Security}). Erreur comptée."));
+                    $"Reconnexion refusée : {server.Id} est encore infecté ({server.Security}). Erreur comptée.");
             }
 
             recovery.ReconnectServer(server.Id);   // code de M1
 
             if (!server.IsConnected)
             {
-                return Respond(ActionResult.Refused(
-                    $"{server.Id} n'est pas prêt à être reconnecté (service : {server.State})."));
+                return ActionResult.Refused(
+                    $"{server.Id} n'est pas prêt à être reconnecté (service : {server.State}).");
             }
 
-            return Respond(ActionResult.Ok($"{server.Id} reconnecté."));
+            return ActionResult.Ok($"{server.Id} reconnecté.");
         }
 
         private ServerNode? Find(string serverId)
@@ -93,9 +99,14 @@ namespace InfraVerseXR.Cyber
         }
 
         // Chaque action laisse une trace dans le journal, avec son tick.
-        private ActionResult Respond(ActionResult result)
+        // Accepté -> type de l'action ; sinon Refused ou Error.
+        private ActionResult Respond(ActionResult result, CyberEventType actionType, string serverId)
         {
-            EventRaised(new CyberEvent(simulator.CurrentTick, result.Message));
+            CyberEventType type = result.Accepted ? actionType
+                : result.IsTechnicianError ? CyberEventType.Error
+                : CyberEventType.Refused;
+
+            EventRaised(new CyberEvent(simulator.CurrentTick, type, serverId, result.Message));
             return result;
         }
     }

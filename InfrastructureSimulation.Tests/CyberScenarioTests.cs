@@ -147,4 +147,39 @@ public class CyberScenarioTests
         Assert.Contains(messages, m => m.Contains("isolé"));
         Assert.Contains(messages, m => m.StartsWith("FIN"));
     }
+
+    // Test 9 : identifiant inconnu -> refusé, sans erreur, sans plantage.
+    [Theory]
+    [InlineData("XYZ")]
+    [InlineData("")]
+    [InlineData("web")]   // les identifiants sont sensibles à la casse
+    public void UnknownServerId_IsRefusedWithoutErrorOrCrash(string id)
+    {
+        var scenario = CyberScenario.CreateDefault();
+        scenario.Start();
+
+        var results = new[]
+        {
+            scenario.FlagCompromised(id),
+            scenario.Isolate(id),
+            scenario.Reconnect(id),
+            scenario.Restore(id),
+        };
+
+        Assert.All(results, r => Assert.False(r.Accepted));
+        Assert.All(results, r => Assert.False(r.IsTechnicianError));
+        Assert.Equal(0, scenario.ErrorCount);
+    }
+
+    // Une action avant Start() est refusée, sans plantage.
+    [Fact]
+    public void ActionBeforeStart_IsRefused()
+    {
+        var scenario = CyberScenario.CreateDefault();
+
+        var result = scenario.Isolate("WEB");
+
+        Assert.False(result.Accepted);
+        Assert.False(result.IsTechnicianError);
+    }
 }

@@ -70,3 +70,24 @@ Chaque erreur est comptée et fait passer un Succès en Succès partiel. Une act
 
 - Les règles de l'attaque avancent en **ticks de simulation** (Unity appelle `Tick()` toutes les ~5 s ; les tests l'appellent directement).
 - Les temps du rapport JSON viennent de `MissionMetrics` (M1), en **secondes**.
+
+## Rapport JSON (pour la RA)
+
+Exemple généré **par le moteur** (pas à la main) : [`cyber-result.example.json`](cyber-result.example.json), avec `dotnet run --project CyberDemo` (bon parcours, 1 tick = 1 s).
+Dans Unity : `JsonUtility.ToJson(scenario.BuildReport(), true)`. Classes : `InfrastructureSimulation/Cyber/CyberReport.cs`.
+
+| Champ | Sens |
+|---|---|
+| `result` / `resultMessage` | `Success` · `PartialSuccess` · `Failure`, et la phrase à afficher |
+| `durationTicks` / `durationSeconds` | durée de la mission (ticks) et temps réel (chrono de M1, `MissionMetrics`) |
+| `servers[]` | par serveur : `securityWorst` (pire état = **avant**), `securityFinal` (**après**), `stateFinal`, `network` (`Connected` / `Isolated`) |
+| `backup.state` | `Exposed` · `Protected` · `Infected` |
+| `metrics.detection*` | premier signalement correct |
+| `metrics.containment*` | premier moment où plus aucun serveur infecté n'est connecté |
+| `metrics.recovery*` | fin de mission réussie (Succès ou Succès partiel) |
+| `metrics.errors` | erreurs du technicien |
+| `metrics.serversCompromised` / `serversEncrypted` | serveurs touchés / chiffrés au moins une fois |
+| `metrics.servicesAffected` | pire nombre de services arrêtés ou dégradés (WEB, API, DB) |
+| `events[]` | journal : `tick`, `t` (secondes), `type`, `serverId`, `message` |
+
+Conventions : états et types **en texte** ; `-1` = jamais atteint ; `""` = aucun serveur. **Format proposé par M3, à valider avec M1 et M4** (contrat commun aux deux scénarios).

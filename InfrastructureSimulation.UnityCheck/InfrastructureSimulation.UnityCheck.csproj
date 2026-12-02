@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Vérification « compatible Unity » : compile le moteur (M1 + Cyber)
+    comme Unity le fait : .NET Standard 2.1, C# 9, sans usings implicites.
+    Lancer : dotnet build InfrastructureSimulation.UnityCheck
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\InfrastructureSimulation\**\*.cs"
+             Exclude="..\InfrastructureSimulation\Program.cs;..\InfrastructureSimulation\obj\**;..\InfrastructureSimulation\bin\**" />
+  </ItemGroup>
+
+</Project>

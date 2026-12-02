@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace InfraVerseXR.Cyber
 {
@@ -24,5 +25,8 @@ namespace InfraVerseXR.Cyber
         bool IsFinished { get; }
         CyberResult? Result { get; }                     // null tant que la mission continue
         int ErrorCount { get; }                          // erreurs du technicien (voir CyberErrors)
+
+        IReadOnlyList<CyberEvent> Events { get; }        // journal complet (J4)
+        CyberReport BuildReport();                       // rapport pour le JSON de la RA (J4)
     }
 }

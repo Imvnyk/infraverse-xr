@@ -42,62 +42,68 @@ namespace InfraVerseXR.Cyber
 
         // Mettre BACKUP hors ligne : la propagation vers lui devient impossible
         // (le simulateur ne propage qu'entre serveurs connectés).
-        public ActionResult ProtectBackup()
+        public ActionResult ProtectBackup() =>
+            Respond(CheckAndProtect(), CyberEventType.ProtectBackup, BackupId);
+
+        private ActionResult CheckAndProtect()
         {
             ServerNode backup = infrastructure.GetServer(BackupId);
 
             if (!IsClean(backup))
             {
-                return Respond(ActionResult.Refused(
-                    $"Trop tard : la sauvegarde est déjà {backup.Security}."));
+                return ActionResult.Refused(
+                    $"Trop tard : la sauvegarde est déjà {backup.Security}.");
             }
 
             if (backup.IsIsolated)
             {
-                return Respond(ActionResult.Refused("La sauvegarde est déjà protégée."));
+                return ActionResult.Refused("La sauvegarde est déjà protégée.");
             }
 
             recovery.IsolateServer(BackupId);   // code de M1
 
-            return Respond(ActionResult.Ok("Sauvegarde protégée : hors ligne."));
+            return ActionResult.Ok("Sauvegarde protégée : hors ligne.");
         }
 
         // Restaurer depuis la sauvegarde : seulement si le serveur est isolé
         // et si la sauvegarde est saine. Il reste isolé jusqu'à la reconnexion.
-        public ActionResult Restore(string serverId)
+        public ActionResult Restore(string serverId) =>
+            Respond(CheckAndRestore(serverId), CyberEventType.Restore, serverId);
+
+        private ActionResult CheckAndRestore(string serverId)
         {
             ServerNode? server = Find(serverId);
             if (server == null)
             {
-                return Respond(ActionResult.Refused($"Serveur inconnu : {serverId}."));
+                return ActionResult.Refused($"Serveur inconnu : {serverId}.");
             }
 
             if (IsClean(server))
             {
-                return Respond(ActionResult.Refused(
-                    $"{server.Id} est sain : rien à restaurer."));
+                return ActionResult.Refused(
+                    $"{server.Id} est sain : rien à restaurer.");
             }
 
             if (!server.IsIsolated)
             {
-                return Respond(ActionResult.Error(
+                return ActionResult.Error(
                     CyberErrors.RestoreNotIsolated,
-                    $"Isolez {server.Id} avant de le restaurer. Erreur comptée."));
+                    $"Isolez {server.Id} avant de le restaurer. Erreur comptée.");
             }
 
             if (!IsClean(infrastructure.GetServer(BackupId)))
             {
-                return Respond(ActionResult.Error(
+                return ActionResult.Error(
                     CyberErrors.RestoreNoBackup,
-                    "La sauvegarde est perdue : restauration impossible. Erreur comptée."));
+                    "La sauvegarde est perdue : restauration impossible. Erreur comptée.");
             }
 
             // Code de M1 : Restored + Running, le serveur reste isolé.
             recovery.RestoreIsolatedServer(server.Id, backupVerified: true, threatRemoved: true);
             simulator.MarkCleaned(server.Id);
 
-            return Respond(ActionResult.Ok(
-                $"{server.Id} restauré depuis la sauvegarde. Il reste isolé : reconnectez-le."));
+            return ActionResult.Ok(
+                $"{server.Id} restauré depuis la sauvegarde. Il reste isolé : reconnectez-le.");
         }
 
         private static bool IsClean(ServerNode server) =>
@@ -116,9 +122,14 @@ namespace InfraVerseXR.Cyber
             }
         }
 
-        private ActionResult Respond(ActionResult result)
+        // Accepté -> type de l'action ; sinon Refused ou Error.
+        private ActionResult Respond(ActionResult result, CyberEventType actionType, string serverId)
         {
-            EventRaised(new CyberEvent(simulator.CurrentTick, result.Message));
+            CyberEventType type = result.Accepted ? actionType
+                : result.IsTechnicianError ? CyberEventType.Error
+                : CyberEventType.Refused;
+
+            EventRaised(new CyberEvent(simulator.CurrentTick, type, serverId, result.Message));
             return result;
         }
     }

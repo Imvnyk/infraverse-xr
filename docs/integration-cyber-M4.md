@@ -18,6 +18,8 @@ Scène RA (M4) ◄── cyber-result.json (à la fin)
 
 `Program.cs` est la démo console de M1 (instructions de haut niveau) : il ne compile pas dans Unity.
 
+Ajouter aussi un fichier `Assets/csc.rsp` contenant la ligne `-nullable:enable`. Sans lui, Unity affiche des avertissements `CS8632` sur les `?` du moteur (le code marche quand même).
+
 Vérifié : le moteur compile en .NET Standard 2.1 / C# 9 (`InfrastructureSimulation.UnityCheck`), adaptateur compris, avec Unity 6000.6.
 
 ## 2. Mettre en place la scène

@@ -144,4 +144,18 @@ foreach (MissionEvent missionEvent in logger.GetEvents())
         $"[{missionEvent.Timestamp:F2}s] {missionEvent.Message}"
     );
 }
+// Export intervention session
+SessionRecorder recorder = new SessionRecorder();
 
+string sessionPath = recorder.ExportSession(
+    "InfrastructureMaintenance",
+    mission.Metrics,
+    logger,
+    infrastructure
+);
+
+Console.WriteLine("\n=== SESSION EXPORT ===");
+
+Console.WriteLine(
+    $"Session successfully exported: {sessionPath}"
+);

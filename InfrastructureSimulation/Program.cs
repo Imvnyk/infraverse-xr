@@ -1,4 +1,6 @@
-﻿using System;
+﻿using System.IO;
+using System.Text.Json;
+using System;
 using InfraVerseXR.Core;
 using InfraVerseXR.Infrastructure;
 using InfraVerseXR.Missions;
@@ -144,18 +146,49 @@ foreach (MissionEvent missionEvent in logger.GetEvents())
         $"[{missionEvent.Timestamp:F2}s] {missionEvent.Message}"
     );
 }
-// Export intervention session
+// Build intervention report
 SessionRecorder recorder = new SessionRecorder();
 
-string sessionPath = recorder.ExportSession(
-    "InfrastructureMaintenance",
-    mission.Metrics,
-    logger,
-    infrastructure
+InfrastructureReport report =
+    recorder.BuildReport(
+        mission.Metrics,
+        logger,
+        infrastructure
+    );
+
+// Serialize report
+JsonSerializerOptions options =
+    new JsonSerializerOptions
+    {
+        IncludeFields = true,
+        WriteIndented = true
+    };
+
+string json =
+    JsonSerializer.Serialize(report, options);
+
+// Create sessions folder
+string folder = Path.Combine(
+    Directory.GetCurrentDirectory(),
+    "Sessions"
 );
+
+Directory.CreateDirectory(folder);
+
+// Export report
+string sessionPath = Path.Combine(
+    folder,
+    $"session_{report.sessionId}.json"
+);
+
+File.WriteAllText(sessionPath, json);
 
 Console.WriteLine("\n=== SESSION EXPORT ===");
 
 Console.WriteLine(
     $"Session successfully exported: {sessionPath}"
+);
+
+Console.WriteLine(
+    $"Intervention result: {report.result}"
 );

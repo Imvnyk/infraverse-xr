@@ -1,111 +1,143 @@
 using System;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
 using InfraVerseXR.Core;
 
 namespace InfraVerseXR.Analytics
 {
     public class SessionRecorder
     {
-        public string ExportSession(
-            string scenario,
+        public InfrastructureReport BuildReport(
             MissionMetrics metrics,
             EventLogger logger,
             InfrastructureManager infrastructure)
         {
-            string sessionId = Guid.NewGuid().ToString("N");
+            InfrastructureReport report =
+                new InfrastructureReport();
 
-            var session = new
+            report.sessionId =
+                Guid.NewGuid().ToString("N");
+
+            report.date =
+                DateTime.UtcNow.ToString("O");
+
+            report.durationSeconds =
+                metrics.ResolutionTime;
+
+            // Mission result
+            if (!metrics.IsCompleted)
             {
-                sessionId = sessionId,
+                report.result = "Failure";
 
-                scenario = scenario,
+                report.resultMessage =
+                    "Infrastructure restoration failed.";
+            }
+            else if (metrics.WrongAttempts > 0)
+            {
+                report.result = "PartialSuccess";
 
-                date = DateTime.UtcNow.ToString("O"),
+                report.resultMessage =
+                    "Infrastructure restored with errors.";
+            }
+            else
+            {
+                report.result = "Success";
 
-                completed = metrics.IsCompleted,
+                report.resultMessage =
+                    "Infrastructure restored without errors.";
+            }
 
-                metrics = new
-                {
-                    diagnosisTimeSeconds =
-                        metrics.DiagnosisTime,
+            // Performance metrics
+            report.metrics.detectionSeconds =
+                metrics.DiagnosisTime;
 
-                    resolutionTimeSeconds =
-                        metrics.ResolutionTime,
+            report.metrics.recoverySeconds =
+                metrics.IsCompleted
+                    ? metrics.ResolutionTime
+                    : -1;
 
-                    diagnosisTicks =
-                        metrics.DiagnosisTicks,
+            report.metrics.diagnosisStopwatchTicks =
+                metrics.DiagnosisTicks;
 
-                    resolutionTicks =
-                        metrics.ResolutionTicks,
+            report.metrics.resolutionStopwatchTicks =
+                metrics.ResolutionTicks;
 
-                    stopwatchFrequency =
-                        MissionMetrics.TicksPerSecond,
+            report.metrics.stopwatchFrequency =
+                MissionMetrics.TicksPerSecond;
 
-                    wrongAttempts =
-                        metrics.WrongAttempts,
+            report.metrics.errors =
+                metrics.WrongAttempts;
 
-                    affectedServices =
-                        metrics.AffectedServices
-                },
+            report.metrics.servicesAffected =
+                metrics.AffectedServices;
 
-                servers = infrastructure
-                    .GetAllServers()
-                    .Select(server => new
+            // Final server states
+            foreach (ServerNode server
+                in infrastructure.GetAllServers())
+            {
+                report.servers.Add(
+                    new InfrastructureServerReport
                     {
                         id = server.Id,
-
                         name = server.Name,
 
-                        state = server.State.ToString(),
+                        securityWorst =
+                            server.Security.ToString(),
 
-                        security = server.Security.ToString(),
+                        securityFinal =
+                            server.Security.ToString(),
 
-                        isConnected = server.IsConnected,
+                        stateFinal =
+                            server.State.ToString(),
 
-                        isIsolated = server.IsIsolated
-                    })
-                    .ToArray(),
+                        network = server.IsConnected
+                            ? "Connected"
+                            : "Isolated"
+                    });
+            }
 
-                events = logger
-                    .GetEvents()
-                    .Select(missionEvent => new
+            // Event history
+            foreach (MissionEvent missionEvent
+                in logger.GetEvents())
+            {
+                report.events.Add(
+                    new InfrastructureEventReport
                     {
-                        timestampSeconds =
-                            missionEvent.Timestamp,
+                        tick = -1,
 
-                        message =
-                            missionEvent.Message
-                    })
-                    .ToArray()
-            };
+                        t = missionEvent.Timestamp,
 
-            JsonSerializerOptions options =
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                };
+                        type = GetEventType(
+                            missionEvent.Message),
 
-            string json =
-                JsonSerializer.Serialize(session, options);
+                        serverId = "",
 
-            string folder = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "Sessions"
-            );
+                        message = missionEvent.Message
+                    });
+            }
 
-            Directory.CreateDirectory(folder);
+            return report;
+        }
 
-            string fileName =
-                $"session_{sessionId}.json";
+        private string GetEventType(string message)
+        {
+            if (message.StartsWith("[MISSION COMPLETE]"))
+                return "End";
 
-            string filePath =
-                Path.Combine(folder, fileName);
+            if (message.StartsWith("[MISSION FAILED]"))
+                return "End";
 
-            File.WriteAllText(filePath, json);
+            if (message.StartsWith("[ERROR]"))
+                return "Error";
 
-            return filePath;
+            if (message.StartsWith("[WARNING]"))
+                return "Warning";
+
+            if (message.StartsWith("[SUCCESS]"))
+                return "Success";
+
+            if (message.StartsWith("[MISSION]"))
+                return "Mission";
+
+            return "Info";
         }
     }
 }

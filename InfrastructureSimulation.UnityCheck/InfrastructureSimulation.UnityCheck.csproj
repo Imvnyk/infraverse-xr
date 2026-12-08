@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile
+      Include="..\InfrastructureSimulation\**\*.cs"
+      Exclude="..\InfrastructureSimulation\Program.cs;..\InfrastructureSimulation\obj\**;..\InfrastructureSimulation\bin\**" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <UnityManagedDir Condition="'$(UnityManagedDir)' == ''">C:\Program Files\Unity\Hub\Editor\6000.6.10f1\Editor\Data\Managed\UnityEngine</UnityManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(UnityManagedDir)\UnityEngine.CoreModule.dll')">
+
+    <Compile Include="..\UnityAdapter\**\*.cs" />
+
+    <Reference
+      Include="UnityEngine.CoreModule"
+      HintPath="$(UnityManagedDir)\UnityEngine.CoreModule.dll" />
+
+    <Reference
+      Include="UnityEngine.JSONSerializeModule"
+      HintPath="$(UnityManagedDir)\UnityEngine.JSONSerializeModule.dll" />
+
+  </ItemGroup>
+
+</Project>

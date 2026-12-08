@@ -10,7 +10,7 @@ namespace InfraVerseXR.Unity
         private string serverId = "DB";
 
         [SerializeField]
-        private InfrastructureScenarioBehaviour? scenario;
+        private InfrastructureScenarioBehaviour? scenario = null;
 
         [SerializeField]
         private Renderer? serverRenderer;

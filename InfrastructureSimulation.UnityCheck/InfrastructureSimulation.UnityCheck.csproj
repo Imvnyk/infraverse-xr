@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    Vérification « compatible Unity » : compile le moteur (M1 + Cyber)
+    comme Unity le fait : .NET Standard 2.1, C# 9, sans usings implicites.
+    Lancer : dotnet build InfrastructureSimulation.UnityCheck
+  -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -10,27 +15,22 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile
-      Include="..\InfrastructureSimulation\**\*.cs"
-      Exclude="..\InfrastructureSimulation\Program.cs;..\InfrastructureSimulation\obj\**;..\InfrastructureSimulation\bin\**" />
+    <Compile Include="..\InfrastructureSimulation\**\*.cs"
+             Exclude="..\InfrastructureSimulation\Program.cs;..\InfrastructureSimulation\obj\**;..\InfrastructureSimulation\bin\**" />
   </ItemGroup>
 
+  <!--
+    Adaptateur Unity (UnityAdapter/) : compilé seulement si Unity est installé.
+    Autre version ou autre dossier : dotnet build -p:UnityManagedDir="...\Managed\UnityEngine"
+  -->
   <PropertyGroup>
     <UnityManagedDir Condition="'$(UnityManagedDir)' == ''">C:\Program Files\Unity\Hub\Editor\6000.6.10f1\Editor\Data\Managed\UnityEngine</UnityManagedDir>
   </PropertyGroup>
 
   <ItemGroup Condition="Exists('$(UnityManagedDir)\UnityEngine.CoreModule.dll')">
-
     <Compile Include="..\UnityAdapter\**\*.cs" />
-
-    <Reference
-      Include="UnityEngine.CoreModule"
-      HintPath="$(UnityManagedDir)\UnityEngine.CoreModule.dll" />
-
-    <Reference
-      Include="UnityEngine.JSONSerializeModule"
-      HintPath="$(UnityManagedDir)\UnityEngine.JSONSerializeModule.dll" />
-
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(UnityManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.JSONSerializeModule" HintPath="$(UnityManagedDir)\UnityEngine.JSONSerializeModule.dll" Private="false" />
   </ItemGroup>
 
 </Project>

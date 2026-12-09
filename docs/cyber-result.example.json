@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "CYBER_RANSOMWARE_01",
+  "scenarioType": "Cybersecurity",
+  "result": "Success",
+  "resultMessage": "Succès : tout est sain et reconnecté, sauvegarde saine, aucune erreur.",
+  "durationTicks": 6,
+  "durationSeconds": 6.0704158,
+  "servers": [
+    {
+      "id": "WEB",
+      "securityWorst": "Encrypted",
+      "securityFinal": "Restored",
+      "stateFinal": "Running",
+      "network": "Connected"
+    },
+    {
+      "id": "API",
+      "securityWorst": "Compromised",
+      "securityFinal": "Restored",
+      "stateFinal": "Running",
+      "network": "Connected"
+    },
+    {
+      "id": "DB",
+      "securityWorst": "Healthy",
+      "securityFinal": "Healthy",
+      "stateFinal": "Running",
+      "network": "Connected"
+    },
+    {
+      "id": "BACKUP",
+      "securityWorst": "Healthy",
+      "securityFinal": "Healthy",
+      "stateFinal": "Running",
+      "network": "Isolated"
+    }
+  ],
+  "backup": {
+    "state": "Protected"
+  },
+  "metrics": {
+    "detectionTick": 6,
+    "detectionSeconds": 6.0644083,
+    "containmentTick": 6,
+    "containmentSeconds": 6.0662033,
+    "recoveryTick": 6,
+    "recoverySeconds": 6.0704158,
+    "errors": 0,
+    "serversCompromised": 2,
+    "serversEncrypted": 1,
+    "servicesAffected": 1
+  },
+  "events": [
+    {
+      "tick": 0,
+      "t": 0.0013349,
+      "type": "Compromised",
+      "serverId": "WEB",
+      "message": "WEB compromis."
+    },
+    {
+      "tick": 0,
+      "t": 0.0058557,
+      "type": "Alert",
+      "serverId": "WEB",
+      "message": "ALERTE : connexions sortantes inhabituelles depuis WEB."
+    },
+    {
+      "tick": 2,
+      "t": 2.0330951,
+      "type": "Alert",
+      "serverId": "WEB",
+      "message": "ALERTE : fichiers .locked détectés sur WEB."
+    },
+    {
+      "tick": 4,
+      "t": 4.0493692,
+      "type": "Encrypted",
+      "serverId": "WEB",
+      "message": "WEB chiffré, service arrêté."
+    },
+    {
+      "tick": 5,
+      "t": 5.053496,
+      "type": "Compromised",
+      "serverId": "API",
+      "message": "API compromis."
+    },
+    {
+      "tick": 6,
+      "t": 6.0647309,
+      "type": "Flag",
+      "serverId": "WEB",
+      "message": "WEB signalé comme compromis."
+    },
+    {
+      "tick": 6,
+      "t": 6.0650854,
+      "type": "Flag",
+      "serverId": "API",
+      "message": "API signalé comme compromis."
+    },
+    {
+      "tick": 6,
+      "t": 6.0660671,
+      "type": "Isolate",
+      "serverId": "WEB",
+      "message": "WEB isolé : câbles coupés."
+    },
+    {
+      "tick": 6,
+      "t": 6.0661481,
+      "type": "Isolate",
+      "serverId": "API",
+      "message": "API isolé : câbles coupés."
+    },
+    {
+      "tick": 6,
+      "t": 6.0667551,
+      "type": "ProtectBackup",
+      "serverId": "BACKUP",
+      "message": "Sauvegarde protégée : hors ligne."
+    },
+    {
+      "tick": 6,
+      "t": 6.0676028,
+      "type": "Restore",
+      "serverId": "WEB",
+      "message": "WEB restauré depuis la sauvegarde. Il reste isolé : reconnectez-le."
+    },
+    {
+      "tick": 6,
+      "t": 6.0676793,
+      "type": "Restore",
+      "serverId": "API",
+      "message": "API restauré depuis la sauvegarde. Il reste isolé : reconnectez-le."
+    },
+    {
+      "tick": 6,
+      "t": 6.0686417,
+      "type": "Reconnect",
+      "serverId": "API",
+      "message": "API reconnecté."
+    },
+    {
+      "tick": 6,
+      "t": 6.0687342,
+      "type": "Reconnect",
+      "serverId": "WEB",
+      "message": "WEB reconnecté."
+    },
+    {
+      "tick": 6,
+      "t": 6.0704158,
+      "type": "End",
+      "serverId": "",
+      "message": "FIN — Succès : tout est sain et reconnecté, sauvegarde saine, aucune erreur."
+    }
+  ]
+}

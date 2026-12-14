@@ -1,0 +1,6 @@
+Déposez ici des modèles 3D (FBX, ou GLB/glTF avec le paquet glTFast) puis : menu InfraVerse > Reconstruire la scène de démo.
+  Serveur*     remplace toutes les baies (décor + serveurs interactifs)
+  Guide*       remplace Sara, la responsable qui donne les missions
+  Technicien*  remplace le technicien (vue 3e personne)
+Ajoutez _r90, _r180 ou _r270 au nom pour tourner le modèle (porte/visage vers l'entrée).
+Licence CC BY : citez l'auteur (fichier CREDITS.txt).
